@@ -1,8 +1,14 @@
-# Cue Teams 1.2.3-teams.2 — Windows portable / Windows 便携版
+# Cue Teams 1.2.3-teams.3 — Windows portable / Windows 便携版
 
 [English](#english) · [简体中文](#简体中文)
 
 ## English
+
+### New in this release
+
+- **Save and close project:** finish a meeting without exiting the application.
+- **New project / Ctrl+N:** save the previous meeting and prepare a clean project in the same window, keeping your save folder.
+- A failed save keeps the project and its text available; late caption results from a previous project cannot enter the next one.
 
 **Download `Cue-Teams-Windows-x64.zip` to use the app. No Python installation is needed.**
 
@@ -25,13 +31,19 @@ The current application UI is in Simplified Chinese. This edition saves Teams' o
 
 This community build is unsigned. Follow your organization's software requirements. Teams UI updates may affect capture; missing speaker identities cannot be reconstructed. Only captions read after capture starts are saved.
 
-All 137 caption-related source regression tests passed. The portable EXE was tested with isolated synthetic data for startup, multiple speaker names, TXT / JSON saving, and save-folder migration. End-to-end validation in a real multi-participant Teams meeting is still pending.
+All 145 caption-related source regression tests passed. The portable EXE was tested with isolated synthetic data for startup, multiple speaker names, TXT / JSON saving, and save-folder migration, project close and a separate next meeting. End-to-end validation in a real multi-participant Teams meeting is still pending.
 
 Based on [Digitalgrub Cue v1.2.3](https://github.com/Digitalgrub-Org/meeting-copilot), under MIT. Original copyright and dependency notices are included. This is not an official Microsoft or Digitalgrub release.
 
 ---
 
 ## 简体中文
+
+### 本次更新
+
+- **保存并关闭项目**：保存当前会议并关闭项目，软件窗口保持打开。
+- **新建项目 / Ctrl+N**：先保存上一场，再在同一窗口创建空白项目，保留保存目录。
+- 保存失败时保留当前字幕；上一项目延迟返回的字幕不会串入下一项目。
 
 **普通用户请下载 `Cue-Teams-Windows-x64.zip`，无需安装 Python。**
 
@@ -54,6 +66,6 @@ Based on [Digitalgrub Cue v1.2.3](https://github.com/Digitalgrub-Org/meeting-cop
 
 社区修订版，尚未进行代码签名。请按所在组织的软件管理要求使用。Teams 版本变化可能影响读取；发言人身份仅来自 Teams，缺失时无法恢复。仅保存开始采集后读到的字幕。
 
-字幕相关源码回归测试 137 项通过。便携 EXE 已使用隔离的合成数据验证启动、多人姓名、TXT / JSON 保存和保存目录迁移；真实多人 Teams 会议的端到端验收仍待完成。
+字幕相关源码回归测试 145 项通过。便携 EXE 已使用隔离的合成数据验证启动、多人姓名、TXT / JSON 保存、保存目录迁移、项目关闭及下一场会议隔离；真实多人 Teams 会议的端到端验收仍待完成。
 
 基于 [Digitalgrub Cue v1.2.3](https://github.com/Digitalgrub-Org/meeting-copilot)，MIT 许可；原版权声明和依赖许可随包保留。这不是 Microsoft 或 Digitalgrub 的官方版本。

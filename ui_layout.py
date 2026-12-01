@@ -115,6 +115,10 @@ def body(app,root):
     ttk.Label(head,text="实时字幕",style="CardTitle.TLabel").pack(side="left")
     ttk.Label(head,text="   按发言人排列",style="Card.TLabel").pack(side="left")
     RoundedButton(head,text="导出副本…",command=app.save_as,compact=True).pack(side="right")
+    app.close_project_btn=RoundedButton(head,text="保存并关闭项目",command=app.close_project,compact=True)
+    app.close_project_btn.pack(side="right",padx=(0,8))
+    app.new_project_btn=RoundedButton(head,text="新建项目",command=app.new_project,compact=True)
+    app.new_project_btn.pack(side="right",padx=(0,8))
     frame=tk.Frame(content,background="white")
     frame.pack(fill="both",expand=True)
     app.text=tk.Text(frame,wrap="word",undo=True,font=("Microsoft YaHei UI",11),
@@ -127,8 +131,10 @@ def body(app,root):
     scroll.pack(side="right",fill="y")
     app.text.pack(side="left",fill="both",expand=True)
     app._empty_panel=tk.Frame(frame,background="white")
-    tk.Label(app._empty_panel,text="等待第一条字幕",font=("Microsoft YaHei UI",15,"bold"),
-        foreground="#55555a",background="white").pack()
-    tk.Label(app._empty_panel,text="在 Teams 中开启实时字幕，再点击「开始保存字幕」。\n对话会显示在这里，并自动保存到你选择的位置。",
-        font=("Microsoft YaHei UI",10),foreground="#a1a1a6",background="white",justify="center").pack(pady=(11,0))
+    app.empty_title=tk.Label(app._empty_panel,text="等待第一条字幕",font=("Microsoft YaHei UI",15,"bold"),
+        foreground="#55555a",background="white")
+    app.empty_title.pack()
+    app.empty_hint=tk.Label(app._empty_panel,text="",
+        font=("Microsoft YaHei UI",10),foreground="#a1a1a6",background="white",justify="center",wraplength=650)
+    app.empty_hint.pack(pady=(11,0))
     app._sync_empty_state()

@@ -24,6 +24,7 @@ No Python, Ollama, or browser extension installation is required. Keep the entir
 - Show distinct waiting, read-error, save-error, and saved states.
 - Automatically save TXT / JSON. Edit the file name and choose the save folder from the main window; the folder preference is remembered.
 - Apply a new name or folder during capture while retaining previous files. Existing names receive a numbered suffix.
+- Create a new project or save and close the current project without restarting the app. Saving must succeed before any transcript is cleared.
 - Use a light interface with rounded controls, scrolling, keyboard shortcuts, and TXT-copy export.
 
 The Teams entry point offers no audio recording, AI summarization, or cloud processing, and requires no API key or running Ollama service. Some upstream Cue modules remain as import dependencies. Running `live_capture.py` directly opens the original full entry point; use `teams_app.py` for this edition.
@@ -55,7 +56,9 @@ The lock file records the tested environment, including test and build tools. AI
 4. **Check that names and captions appear and the 已保存 (saved) count increases.** Clicking Start alone does not confirm successful capture.
 5. Click **停止保存字幕** (stop saving captions) after the meeting. Find the TXT / JSON files in your selected folder.
 
-Shortcuts: `Ctrl+R` starts / stops capture; `Ctrl+S` exports a TXT copy. After changing the name or folder during capture, click **应用更改** (apply changes). Previous files are retained.
+**Projects:** click **保存并关闭项目** (save and close project) to finish the current meeting while keeping the app open. Click **新建项目** (new project) to prepare the next meeting; it also saves and closes an active project first. The save folder is retained, a new name is generated, and earlier meetings stay in their own files. If saving fails, the transcript remains available.
+
+Shortcuts: `Ctrl+N` creates a new project; `Ctrl+R` starts / stops capture; `Ctrl+S` exports a TXT copy. After changing the name or folder during capture, click **应用更改** (apply changes). Previous files are retained.
 
 By default, the first run creates `data/` and `字幕记录/` beside the program. `CUE_DATA_DIR` and `CUE_RECORDINGS_DIR` can override the initial directories; a folder preference saved in the UI takes priority over the initial recordings directory. If the configured data directory is unwritable, the configuration module may fall back to `.meeting_workflow/` in the user's home directory. Choose a writable location for the program.
 
@@ -155,6 +158,7 @@ A Windows desktop tool that saves Microsoft Teams' own live captions locally, wi
 - 明确显示等待字幕、读取失败、保存失败与已保存状态。
 - 自动保存 TXT / JSON；主界面可修改文件名、选择保存目录，并记住目录。
 - 采集中可应用新名称和目录，保留原文件；遇到已有名称自动添加序号。
+- 可在同一窗口新建项目、保存并关闭当前项目；先保存成功，再清空当前字幕。
 - 浅色圆角界面，支持滚动、快捷键和导出 TXT 副本。
 
 本入口不提供录音、AI 摘要或云端处理；不需要配置 API Key 或启动 Ollama。部分原 Cue 模块仍作为导入依赖保留，直接运行 `live_capture.py` 会进入原有完整入口，不属于此版本的推荐用法。
@@ -186,7 +190,9 @@ py -3.12 -m venv .venv
 4. **确认正文出现姓名与字幕，且“已保存”计数增长**。仅点击开始不代表已采集成功。
 5. 会后点击“停止保存字幕”，从所选文件夹查看 TXT / JSON。
 
-快捷键：`Ctrl+R` 开始 / 停止，`Ctrl+S` 导出 TXT 副本。采集中更改名称或目录后，点击“应用更改”；此前的文件保留。
+**项目操作：**点击「保存并关闭项目」结束当前会议并保留软件窗口；点击「新建项目」准备下一场会议，也会先保存并关闭当前项目。保存文件夹保留，新项目自动生成新名称，前后会议分别保存；保存失败时会保留当前字幕。
+
+快捷键：`Ctrl+N` 新建项目，`Ctrl+R` 开始 / 停止，`Ctrl+S` 导出 TXT 副本。采集中更改名称或目录后，点击“应用更改”；此前的文件保留。
 
 首次运行默认在程序目录创建 `data/` 和 `字幕记录/`，也可以用 `CUE_DATA_DIR`、`CUE_RECORDINGS_DIR` 指定初始目录。界面中已保存的目录偏好优先于初始记录目录。配置模块在指定数据目录不可写时可能回退到用户目录下的 `.meeting_workflow/`；避免将程序放进只读目录。
 

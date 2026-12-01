@@ -29,12 +29,13 @@ from save_settings import check_writable, destination, recording_file
 
 TEAMS_READER = lc._resource_dir() / "teams_reader.ps1"
 RECORDINGS = Path(os.environ.get("CUE_RECORDINGS_DIR", str(APP_ROOT / "字幕记录")))
-VERSION = "1.2.3-teams.2"
+VERSION = "1.2.3-teams.3"
 
 
 class TeamsApp(lc.LiveCapture):
     def __init__(self, root):
         self.session_path: Path | None = None
+        self._project_open = True
         self._last_success = 0.0
         self._started_at = 0.0
         self.preferred = tk.StringVar(root, value="自动选择正在开会的窗口")
@@ -63,6 +64,9 @@ class TeamsApp(lc.LiveCapture):
     def _build_menubar(self):
         bar = tk.Menu(self.root)
         file = tk.Menu(bar, tearoff=False)
+        file.add_command(label="新建项目", command=self.new_project, accelerator="Ctrl+N")
+        file.add_command(label="保存并关闭项目", command=self.close_project)
+        file.add_separator()
         file.add_command(label="开始／停止保存字幕", command=self.toggle, accelerator="Ctrl+R")
         file.add_command(label="另存为 TXT…", command=self.save_as, accelerator="Ctrl+S")
         file.add_command(label="打开字幕记录文件夹", command=self.open_records)
@@ -81,6 +85,11 @@ class TeamsApp(lc.LiveCapture):
         self.root.config(menu=bar)
         self.root.bind("<Control-r>", lambda e: self.toggle())
         self.root.bind("<Control-s>", lambda e: self.save_as())
+        self.root.bind("<Control-n>", self._new_project_shortcut)
+
+    def _new_project_shortcut(self, _event):
+        self.new_project()
+        return "break"
 
     def _build_capture_bar(self, root):
         ui_layout.capture_bar(self, root)
@@ -104,6 +113,10 @@ class TeamsApp(lc.LiveCapture):
         pass
 
     def _sync_empty_state(self):
+        self.empty_title.configure(text="等待第一条字幕" if self._project_open else "项目已关闭")
+        self.empty_hint.configure(text=(
+            "在 Teams 中开启实时字幕，再点击「开始保存字幕」。\n对话会显示在这里，并自动保存到你选择的位置。"
+            if self._project_open else "当前会议已结束。点击「新建项目」，即可在此窗口记录下一场会议。"))
         if self.captured:
             self._empty_panel.place_forget()
         else:
@@ -131,6 +144,10 @@ class TeamsApp(lc.LiveCapture):
         self._sync_empty_state()
 
     def _preview_destination(self, *_args):
+        if not self._project_open:
+            self.save_preview_var.set("当前没有打开的项目。")
+            self.save_hint_var.set("点击「新建项目」继续；上一项目的已保存文件会保留。")
+            return
         try:
             # Preview is read-only; applying or starting performs the write check.
             selected = destination(self.save_folder_var.get(), self.filename_var.get(), active=self.session_path)
@@ -159,6 +176,8 @@ class TeamsApp(lc.LiveCapture):
         cfg.save_config(config)
 
     def apply_save_settings(self, *, new_session=False):
+        if not self._project_open:
+            return False
         previous = self.session_path
         try:
             selected = destination(self.save_folder_var.get(), self.filename_var.get(),
@@ -199,6 +218,8 @@ class TeamsApp(lc.LiveCapture):
         self.preferred_box["values"] = ["自动选择正在开会的窗口", *titles]
 
     def start(self):
+        if not self._project_open or self.running:
+            return
         if not self._confirm_capture_notice():
             return
         if self.captured:
@@ -316,7 +337,7 @@ class TeamsApp(lc.LiveCapture):
         self.status.set(f"{people} 位已识别发言人 · {unknown} 条未取得姓名 · 已自动保存")
 
     def _autosave(self):
-        if not self.session_path or not self.captured:
+        if not self.session_path or (not self.captured and not self.text.get("1.0", "end-1c").strip()):
             return True
         try:
             text = self.text.get("1.0", "end-1c").strip() + "\n"
@@ -345,6 +366,52 @@ class TeamsApp(lc.LiveCapture):
     def _refresh_stats(self):
         self.stats.set(f"{len(self.captured)} 条字幕 · 本地保存")
 
+    def _set_project_controls(self):
+        state = "normal" if self._project_open else "disabled"
+        for widget in (self.start_btn, self.close_project_btn, self.apply_save_btn,
+                       self.filename_entry, self.folder_entry, self.choose_folder_btn, self.text):
+            widget.configure(state=state)
+
+    def close_project(self):
+        """Save before clearing; a failed save leaves the project available for rescue."""
+        if not self._project_open:
+            return True
+        has_content = bool(self.captured or self.text.get("1.0", "end-1c").strip())
+        if has_content and self.session_path is None and not self.apply_save_settings():
+            return False
+        self.stop()  # Cancels polling, invalidates in-flight results, and flushes edits.
+        if self._autosave_failed:
+            messagebox.showerror("项目未关闭", "保存失败，当前字幕已保留。请更改保存位置后重试，或先导出副本。", parent=self.root)
+            return False
+        self._project_open = False
+        self._reset_transcript()
+        self.text.edit_reset()
+        self.session_path = None
+        self._last_success = self._started_at = 0.0
+        self._diagnostic = ""
+        self.filename_var.set("")
+        self._set_project_controls()
+        self._preview_destination()
+        self.rec_var.set("项目已关闭")
+        self.status.set("项目已保存并关闭，可点击「新建项目」继续。" if has_content else "空项目已关闭，未创建记录文件。")
+        return True
+
+    def new_project(self):
+        """Finish the current project and prepare a clean meeting in the same window."""
+        if not self.close_project():
+            return False
+        self._project_open = True
+        self._autosave_failed = False
+        self.filename_var.set(datetime.now().strftime("会议字幕_%Y-%m-%d_%H-%M-%S_%f"))
+        self._set_project_controls()
+        self._sync_empty_state()
+        self._preview_destination()
+        self.rec_var.set("尚未开始")
+        self.rec_label.configure(foreground="#6b7280")
+        self.status.set("新项目已就绪。填写文件名后，点击「开始保存字幕」。")
+        self.filename_entry.focus_set()
+        return True
+
     def save_as(self):
         text = self.text.get("1.0", "end-1c").strip()
         if not text:
@@ -372,9 +439,7 @@ class TeamsApp(lc.LiveCapture):
             messagebox.showerror("无法打开文件夹", str(error), parent=self.root)
 
     def _on_close(self):
-        self.stop()
-        if self._autosave_failed:
-            messagebox.showerror("字幕尚未保存", "自动保存失败。请先点击「另存为 TXT」，再关闭窗口。")
+        if not self.close_project():
             return
         self.root.destroy()
 
@@ -399,6 +464,17 @@ def main():
         assert recording_file(original, ".txt").exists()
         assert recording_file(app.session_path, ".txt").exists()
         assert recording_file(app.session_path, ".json").exists()
+        finished = app.session_path
+        assert app.close_project() and not app.captured and app.session_path is None
+        assert root.winfo_exists()
+        assert app.new_project() and not app.running
+        app.filename_var.set("_self_test.next_project")
+        assert app.apply_save_settings()
+        app._handle_extract(json.dumps({"schema":"cue.teams.v1", "window_key":"self-test", "entries":[
+            {"id":"a", "speaker":"Test, Alice", "text":"A different meeting."}]}))
+        assert len(app.captured) == 1
+        assert "A different meeting." not in recording_file(finished, ".txt").read_text(encoding="utf-8")
+        assert app.close_project()
         root.destroy()
         return
     root = tk.Tk()

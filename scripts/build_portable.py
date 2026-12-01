@@ -56,6 +56,8 @@ def add_notices(app: Path):
         '4. Choose a file name and save folder, then click 开始保存字幕.\n'
         '5. Check that speaker names and captions appear and the saved count increases.\n'
         '6. Stop capture after the meeting. TXT and JSON are saved automatically.\n\n'
+        '7. Use 保存并关闭项目 to save and close the project without exiting.\n'
+        '8. Use 新建项目 or Ctrl+N for the next meeting; the save folder is kept.\n\n'
         'Keep _internal with the executable. New settings are created under data/.\n'
         'No personal settings, meetings, credentials or audio models are included.\n'
         'If names are not exposed by Teams they cannot be reconstructed. UI changes may require updates.\n'
