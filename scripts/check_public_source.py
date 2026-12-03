@@ -11,11 +11,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = {'.git', '.venv', 'venv', '__pycache__', '.pytest_cache',
-             '.pytest-tmp', 'build', 'dist', 'work', 'outputs'}
+             '.pytest-tmp', 'build', 'dist', 'work', 'outputs', '.build', '.swiftpm'}
 PRIVATE_DIRS = {'data', 'recordings', '字幕记录', '.meeting_workflow', 'CueData'}
 PRIVATE_FILES = {'config.json', 'kb.jsonl', 'teams_extracted_raw.txt',
                  'teams_transcript_cleaned.txt'}
-TEXT_SUFFIXES = {'.py', '.ps1', '.spec', '.md', '.txt', '.ini', '.json', '.yml', '.yaml'}
+TEXT_SUFFIXES = {'.py', '.ps1', '.spec', '.md', '.txt', '.ini', '.json', '.yml', '.yaml', '.swift', '.sh', '.plist'}
 WINDOWS_HOME = re.compile(r'(?i)[a-z]:[\\/]+Users[\\/]+[^\\/\s<>]+')
 UNIX_HOME = re.compile(r'/(?:Users|home)/[A-Za-z0-9_.-]+/')
 EMAIL = re.compile(r'[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})')

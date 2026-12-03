@@ -1,0 +1,60 @@
+name: macOS native app
+
+on:
+  push:
+    paths:
+      - 'macos/**'
+      - '.github/workflows/macos.yml'
+  pull_request:
+    paths:
+      - 'macos/**'
+      - '.github/workflows/macos.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test native caption and project core
+        run: swift test --package-path macos
+      - name: Build and self-test native application
+        run: |
+          swift build --package-path macos -c release
+          bin="$(swift build --package-path macos -c release --show-bin-path)"
+          "$bin/CueTeamsMac" --self-test
+
+  package:
+    needs: test
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build universal application and disk image
+        run: bash macos/Scripts/build.sh
+      - name: Render native interface with synthetic content
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          from pathlib import Path
+          root = Path('dist/macos').resolve()
+          subprocess.run([str(root / 'Cue Teams.app/Contents/MacOS/CueTeamsMac'), '--preview', str(root / 'macOS-preview.png')], check=True, timeout=30)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cue-Teams-macOS-universal
+          path: |
+            dist/macos/*.zip
+            dist/macos/*.dmg
+            dist/macos/SHA256SUMS-macOS.txt
+            dist/macos/macOS-preview.png
+          if-no-files-found: error
