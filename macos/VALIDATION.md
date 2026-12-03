@@ -2,7 +2,7 @@
 
 Date / 日期：2026-12-03
 
-- Native Swift code compiles on GitHub-hosted macOS 15 Apple Silicon and macOS 15 Intel runners.
+- Native Swift code is tested on GitHub-hosted Apple Silicon and Intel runners; the workflow names the exact macOS images. Initial native checks also passed on macOS 15 on both architectures.
 - 32 core XCTest cases cover Unicode / exact names, caption revision, repeated replies, missing names, chat exclusion, ambiguous layouts, safe file names, TXT / JSON saving, directory migration, save failure, project close/new and stale capture results.
 - Each architecture also runs the actual application's `--self-test`, including GUI-model state, pending save settings, isolated preferences, multiple speakers, saving, relocation and separate meetings.
 - The packaging workflow builds a universal arm64 + x86_64 binary, verifies both slices and its ad-hoc signature, runs the universal application's self-test, and creates a DMG / ZIP. Check the corresponding Actions run for the packaging result.
