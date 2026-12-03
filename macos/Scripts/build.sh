@@ -10,7 +10,7 @@ trap 'rm -rf "$stage"' EXIT
 app="$stage/Cue Teams.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin/CueTeamsMac" "$app/Contents/MacOS/CueTeamsMac"
-lipo -verify_arch arm64 x86_64 "$app/Contents/MacOS/CueTeamsMac"
+lipo "$app/Contents/MacOS/CueTeamsMac" -verify_arch arm64 x86_64
 strip -x "$app/Contents/MacOS/CueTeamsMac"
 cp "$root/macos/Resources/Info.plist" "$app/Contents/Info.plist"
 swift "$root/macos/Scripts/create_icon.swift" "$app/Contents/Resources/AppIcon.icns"
@@ -23,6 +23,6 @@ codesign --verify --deep --strict "$app"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$out/Cue-Teams-macOS-universal.zip"
 ln -s /Applications "$stage/Applications"
 hdiutil create -volname "Cue Teams" -srcfolder "$stage" -ov -format UDZO "$out/Cue-Teams-macOS-universal.dmg"
-cp -R "$app" "$out/Cue Teams.app"
+ditto "$app" "$out/Cue Teams.app"
 (cd "$out" && shasum -a 256 Cue-Teams-macOS-universal.zip Cue-Teams-macOS-universal.dmg > SHA256SUMS-macOS.txt)
 echo "Universal app, ZIP, DMG and checksums are ready in dist/macos."

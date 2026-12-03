@@ -23,6 +23,12 @@
 
 没有包含原项目 `.git/` 历史，避免混入本地账号与路径元数据。基础提交可从上述公开原仓库核对。
 
+## Native macOS implementation / 原生 macOS 实现
+
+The `macos/` directory independently implements the same caption-saving and project workflow in Swift / SwiftUI with Apple's Accessibility API. Its ledger and project rules follow this derivative's existing behavior; the original Digitalgrub MIT notice is retained. No code or assets from earshot were copied; its public documentation / source was consulted to check Teams accessibility attribute compatibility. The macOS app icon is drawn by the included original build script.
+
+`macos/` 为相同需求的 Swift / SwiftUI 原生实现，使用 Apple 辅助功能 API，字幕与项目规则沿用本衍生版，保留原作者 MIT 声明。参考 earshot 的公开资料核对 Teams 暴露的辅助功能属性，没有复制其代码或资产。Mac 图标由随源码提供的新绘图脚本生成。
+
 ## 资产
 
 原项目的图标、Digitalgrub Logo 与宣传材料由原作者另行保留权利，不包含在此公开包中。这里的 `cue.ico` 为独立绘制的新图标，沿用文件名以兼容既有代码路径。商标名称用于说明兼容性与来源，不表示获得官方背书。
