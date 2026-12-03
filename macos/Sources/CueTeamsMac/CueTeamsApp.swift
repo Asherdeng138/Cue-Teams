@@ -59,12 +59,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct WindowGuard: NSViewRepresentable {
     let model: MeetingModel
     func makeCoordinator() -> Coordinator { Coordinator(model) }
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView()
-        DispatchQueue.main.async { view.window?.delegate = context.coordinator }
+    func makeNSView(context: Context) -> GuardView {
+        let view = GuardView()
+        view.coordinator = context.coordinator
         return view
     }
-    func updateNSView(_ nsView: NSView, context: Context) {}
+    func updateNSView(_ nsView: GuardView, context: Context) {
+        nsView.coordinator = context.coordinator
+        nsView.window?.delegate = context.coordinator
+    }
+    final class GuardView: NSView {
+        var coordinator: Coordinator?
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            window?.delegate = coordinator
+        }
+    }
     final class Coordinator: NSObject, NSWindowDelegate {
         let model: MeetingModel
         init(_ model: MeetingModel) { self.model = model }
