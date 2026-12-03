@@ -36,4 +36,20 @@ func runSelfTest() throws {
     let captionTree = CaptionNode("region", label: "Live Captions", children: [
         CaptionNode("row", children: [CaptionNode("speaker", role: "AXStaticText", text: "Example, Alice"), CaptionNode("body", role: "AXStaticText", text: "Yes.")])])
     try check(CaptionParser.parse(captionTree).entries.first?.speaker == "Example, Alice", "Caption name pairing failed")
+    // Exercise the actual GUI model without touching the user's preferences or meeting data.
+    let suite = "local.cueteams.selftest." + UUID().uuidString
+    let preferences = UserDefaults(suiteName: suite)!
+    defer { preferences.removePersistentDomain(forName: suite) }
+    let model = MeetingModel(initialFolder: root.appendingPathComponent("model"), preferences: preferences)
+    model.name = "Model meeting"
+    try check(model.applySettings(), "Model settings failed")
+    try model.session.start()
+    try model.session.accept(.init(window: "w", entries: [Caption(id: "a", speaker: "A", text: "Model content")]), generation: model.session.generation)
+    model.name = "Pending name"
+    model.folderPath = root.appendingPathComponent("pending").path
+    model.saveProject()
+    try check(model.name == "Pending name" && model.folderPath.hasSuffix("pending"), "Caption refresh erased pending settings")
+    try check(model.closeProject() && !model.projectOpen && model.transcript.isEmpty, "Model project close failed")
+    model.newProject()
+    try check(model.projectOpen && !model.name.isEmpty && model.transcript.isEmpty, "Model new project failed")
 }

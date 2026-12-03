@@ -113,6 +113,13 @@ final class ParserTests: XCTestCase {
         let tree = CaptionNode("recap", label: "Transcript", children: [leaf("1", "A"), leaf("2", "Old meeting")])
         XCTAssertTrue(CaptionParser.parse(tree).entries.isEmpty)
     }
+    func testTwoUnnamedSemanticBodiesAreNotMistakenForNameAndText() {
+        let tree = CaptionNode("captions", label: "Live Captions", children: [
+            leaf("1", "Hello", identifier: "caption-text"), leaf("2", "Good morning", identifier: "caption-text")])
+        let result = CaptionParser.parse(tree)
+        XCTAssertEqual(result.entries.count, 2)
+        XCTAssertTrue(result.entries.allSatisfy { $0.speaker == nil })
+    }
     func testMetadataDoesNotCreateExtraCaption() {
         let tree = CaptionNode("captions", label: "Live Captions", children: [leaf("clock", "12:34"), leaf("1", "A"), leaf("2", "Hello")])
         XCTAssertEqual(CaptionParser.parse(tree).entries.count, 1)

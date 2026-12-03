@@ -18,8 +18,9 @@ final class MeetingModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var diagnostic = "No scan yet. Diagnostics do not contain caption text or participant names."
     @Published var language: String {
-        didSet { UserDefaults.standard.set(language, forKey: "interfaceLanguage") }
+        didSet { preferences.set(language, forKey: "interfaceLanguage") }
     }
+    private let preferences: UserDefaults
     private(set) var session: ProjectSession
     private let reader = TeamsReader()
     private let queue = DispatchQueue(label: "local.cueteams.mac.caption-reader")
@@ -29,14 +30,15 @@ final class MeetingModel: ObservableObject {
     private var lastChange = Date.distantPast
     let demo: Bool
 
-    init(demo: Bool = false) {
+    init(demo: Bool = false, initialFolder: URL? = nil, preferences: UserDefaults = .standard) {
         self.demo = demo
-        language = UserDefaults.standard.string(forKey: "interfaceLanguage") ??
+        self.preferences = preferences
+        language = preferences.string(forKey: "interfaceLanguage") ??
             (Locale.preferredLanguages.first?.hasPrefix("zh") == true ? "zh" : "en")
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let saved = UserDefaults.standard.string(forKey: "saveDirectory")
-        let folder = demo ? FileManager.default.temporaryDirectory.appendingPathComponent("CueTeamsDemo") :
-            (saved.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? documents.appendingPathComponent("Cue Teams/Recordings"))
+        let saved = preferences.string(forKey: "saveDirectory")
+        let folder = initialFolder ?? (demo ? FileManager.default.temporaryDirectory.appendingPathComponent("CueTeamsDemo") :
+            (saved.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? documents.appendingPathComponent("Cue Teams/Recordings")))
         session = ProjectSession(folder: folder)
         name = session.fileName; folderPath = folder.path
         if demo {
@@ -66,8 +68,9 @@ final class MeetingModel: ObservableObject {
         }
     }
     var statusColor: Color { state == "error" ? .red : (state == "saved" ? .green : (recording || state == "permission" ? .orange : .secondary)) }
-    private func sync() {
-        transcript = session.transcript; name = session.fileName; folderPath = session.folder.path
+    private func sync(settings: Bool = false) {
+        transcript = session.transcript
+        if settings { name = session.fileName; folderPath = session.folder.path }
         projectOpen = session.isOpen; recording = session.isRecording; captionCount = session.ledger.entries.count
         peopleCount = Set(session.ledger.entries.compactMap(\.speaker)).count
         unknownCount = session.ledger.entries.filter { $0.speaker == nil }.count
@@ -110,8 +113,8 @@ final class MeetingModel: ObservableObject {
         do {
             guard folderPath.hasPrefix("/") else { throw ProjectError.invalidDirectory }
             try session.apply(folder: URL(fileURLWithPath: folderPath, isDirectory: true), name: name)
-            if !demo { UserDefaults.standard.set(session.folder.path, forKey: "saveDirectory") }
-            sync(); return true
+            if !demo { preferences.set(session.folder.path, forKey: "saveDirectory") }
+            sync(settings: true); return true
         } catch { fail(error); return false }
     }
     func toggleCapture() {
@@ -169,12 +172,12 @@ final class MeetingModel: ObservableObject {
     @discardableResult func closeProject() -> Bool {
         timer?.invalidate(); timer = nil; editSave?.cancel(); editSave = nil
         if demo { return true }
-        do { try session.close(); sync(); state = "closed"; return true }
+        do { try session.close(); sync(settings: true); state = "closed"; return true }
         catch { recording = false; fail(error); return false }
     }
     func newProject() {
         guard closeProject() else { return }
-        do { try session.newProject(); sync(); state = "ready"; lastChange = .distantPast } catch { fail(error) }
+        do { try session.newProject(); sync(settings: true); state = "ready"; lastChange = .distantPast } catch { fail(error) }
     }
     func openFolder() {
         let url = session.stem?.deletingLastPathComponent() ?? URL(fileURLWithPath: folderPath, isDirectory: true)

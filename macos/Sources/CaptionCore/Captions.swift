@@ -107,6 +107,9 @@ public enum CaptionParser {
     private static func isSpeaker(_ node: CaptionNode) -> Bool {
         matches(node.identifier, "speaker.?name|display.?name|author.?name|caption.?name|caption.?speaker")
     }
+    private static func isBody(_ node: CaptionNode) -> Bool {
+        matches(node.identifier, "caption.?text|caption.?content|caption.?body|utterance.?text")
+    }
 
     public static func parse(_ root: CaptionNode) -> CaptionParseResult {
         let regions = root.flattened.filter(isRegion)
@@ -127,7 +130,7 @@ public enum CaptionParser {
             let name: CaptionNode?
             if leafNames.count == 1 { name = leafNames[0] }
             else if names.count == 1 { name = texts(names[0]).first }
-            else if leaves.count == 2 { name = leaves[0] }
+            else if leaves.count == 2 && !isBody(leaves[0]) { name = leaves[0] }
             else { name = nil }
             guard let name else { continue }
             let nameIDs = Set(names.flatMap { texts($0).map(\.id) } + [name.id])
@@ -141,7 +144,10 @@ public enum CaptionParser {
         // Only use this within a recognized caption container, and never shift an odd run.
         let remaining = ordered.filter { !used.contains($0.id) }
         var ambiguous = false
-        if entries.isEmpty && !remaining.isEmpty && remaining.count.isMultiple(of: 2) {
+        let validPairs = remaining.count.isMultiple(of: 2) && stride(from: 0, to: remaining.count, by: 2).allSatisfy {
+            !isBody(remaining[$0]) && !isSpeaker(remaining[$0 + 1])
+        }
+        if entries.isEmpty && !remaining.isEmpty && validPairs {
             for index in stride(from: 0, to: remaining.count, by: 2) {
                 let who = remaining[index], body = remaining[index + 1]
                 entries.append((index, Caption(id: who.id, speaker: who.text, text: body.text)))
@@ -149,7 +155,7 @@ public enum CaptionParser {
             }
         }
         for leaf in ordered where !used.contains(leaf.id) {
-            if matches(leaf.identifier, "caption.?text|caption.?content|caption.?body|utterance.?text") {
+            if isBody(leaf) {
                 entries.append((order[leaf.id] ?? 0, Caption(id: leaf.id, speaker: nil, text: leaf.text)))
                 used.insert(leaf.id)
             } else { ambiguous = true }
